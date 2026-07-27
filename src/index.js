@@ -38,15 +38,10 @@ app.post(`/webhook/tonapi/${config.tonapiWebhookToken}`, async (req, res) => {
   // real problem gets logged instead of reflected back as an error status.
   res.status(200).json({ ok: true });
 
-  // TEMP: log the exact raw payload TonAPI sends, so we can confirm the real
-  // field names instead of guessing from docs. Check Render logs after a
-  // test deposit and look for this line - remove once confirmed working.
-  console.log('TonAPI webhook raw payload:', JSON.stringify(req.body));
-
   try {
     const { account_id, tx_hash } = req.body || {};
     if (!account_id || !tx_hash) {
-      console.warn('TonAPI webhook: missing account_id or tx_hash in payload, see raw payload logged above');
+      console.warn('TonAPI webhook: missing account_id or tx_hash in payload:', JSON.stringify(req.body));
       return;
     }
 
@@ -106,6 +101,22 @@ app.post(`/webhook/tonapi/${config.tonapiWebhookToken}`, async (req, res) => {
 // Hit by Render's external keep-alive cron (and useful for manual checks).
 app.get('/health', (req, res) => res.status(200).json({ ok: true, time: new Date().toISOString() }));
 app.get('/', (req, res) => res.status(200).send('PTExchange bot is running.'));
+
+// Global error handler - MUST be registered last, after all routes.
+// Without this, an error thrown by express.json() itself (malformed body,
+// unexpected content-type, empty body, etc.) never reaches our route's own
+// try/catch at all - Express's default error handling takes over instead
+// and sends back a 400/500, which looks exactly like a failed delivery to
+// TonAPI and risks the webhook getting suspended again, even though our
+// route code was never actually the problem.
+app.use((err, req, res, next) => {
+  console.error(`Unhandled Express error on ${req.method} ${req.path}:`, err.message);
+  if (req.path.startsWith('/webhook/tonapi/')) {
+    // Never let TonAPI see anything other than 200, no matter what broke.
+    return res.status(200).json({ ok: true });
+  }
+  res.status(500).json({ ok: false, error: 'internal error' });
+});
 
 async function main() {
   await bot.telegram.setWebhook(`${config.webhookUrl}${webhookPath}`);
