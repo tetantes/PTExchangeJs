@@ -32,13 +32,17 @@ async function apiKey(ctx) {
     `<b>Send Jetton (by symbol):</b>\n` +
     `<code>POST ${config.tonApiUrl}/pay/jetton\n{ "api_key": "${key}", "to_address": "UQ...", "jetton_symbol": "NOT", "amount": 100, "comment": "Payment" }</code>\n\n` +
     `<b>Supported Symbols:</b>\n<code>NOT, USDT, USDC, STON, DOGS, HMSTR</code>\n\n` +
+    `<b>Send Jetton (by master address):</b>\n` +
+    `<code>POST ${config.tonApiUrl}/pay/jetton\n{ "api_key": "${key}", "to_address": "UQ...", "jetton_master_address": "EQ...", "amount": 100, "decimals": 9, "comment": "Payment" }</code>\n\n` +
     `━━━━━━━━━━━━━━━━━━━━\n` +
     `${em('5278467510604160626', '🟡')} <b>BSC Gateway</b>\n` +
     `URL: <code>${config.bscApiUrl}</code>\n` +
     `Key: <tg-spoiler><code>${key}</code></tg-spoiler>\n` +
     `Wallet: <code>${bnbAddr.slice(0, 20)}${bnbAddr.length > 20 ? '...' : ''}</code>\n\n` +
     `<b>Send BNB:</b>\n` +
-    `<code>POST ${config.bscApiUrl}/pay/bnb\n{ "api_key": "${key}", "to_address": "0x...", "amount": 0.05 }</code>\n\n` +
+    `<code>POST ${config.bscApiUrl}/pay/bnb\n{ "api_key": "${key}", "to_address": "0x...", "amount": 0.05, "comment": "Payment" }</code>\n\n` +
+    `<b>Send BEP20 Token:</b>\n` +
+    `<code>POST ${config.bscApiUrl}/pay/bep20\n{ "api_key": "${key}", "to_address": "0x...", "token_address": "0x55d3...", "amount": 10.0 }</code>\n\n` +
     `━━━━━━━━━━━━━━━━━━━━\n` +
     `${em('5420323339723881652', '⚠️')} <b>Never share your mnemonic or private key.</b>\n` +
     `<i>Your API key is used to authorize payments.</i>`;
