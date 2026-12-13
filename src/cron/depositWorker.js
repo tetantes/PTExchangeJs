@@ -25,13 +25,14 @@ async function runDepositJobs() {
     ]);
 
     if (sweep.status === 'fulfilled') {
-      console.log('[deposit-worker] sweep:', JSON.stringify(sweep.value.data));
+      // Only log runs that did something, to keep logs readable.
+      if (sweep.value.data?.processed) console.log('[deposit-worker] sweep:', JSON.stringify(sweep.value.data));
     } else {
       console.error('[deposit-worker] sweep failed:', sweep.reason?.response?.data || sweep.reason?.message);
     }
 
     if (callbacks.status === 'fulfilled') {
-      console.log('[deposit-worker] callbacks:', JSON.stringify(callbacks.value.data));
+      if (callbacks.value.data?.checked) console.log('[deposit-worker] callbacks:', JSON.stringify(callbacks.value.data));
     } else {
       console.error('[deposit-worker] callbacks failed:', callbacks.reason?.response?.data || callbacks.reason?.message);
     }
@@ -49,13 +50,13 @@ function startDepositWorker() {
   }
   if (scheduledTask) return scheduledTask;
 
-  // Start immediately, then once per minute. The local lock prevents overlap
+  // Start immediately, then every 5 seconds. The local lock prevents overlap
   // within this Render process; the API must still enforce its DB-level lock.
   runDepositJobs().catch((err) => console.error('[deposit-worker] initial run failed:', err.message));
-  scheduledTask = cron.schedule('* * * * *', () => {
+  scheduledTask = cron.schedule('*/5 * * * * *', () => {
     runDepositJobs().catch((err) => console.error('[deposit-worker] scheduled run failed:', err.message));
   });
-  console.log('[deposit-worker] enabled; sweep and callback retry run every minute');
+  console.log('[deposit-worker] enabled; sweep and callback retry run every 5 seconds');
   return scheduledTask;
 }
 
