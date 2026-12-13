@@ -72,3 +72,11 @@ src/
   middleware/gate.js   Maintenance check + user tracking (was TPY's "@")
   cron/depositMonitor.js
 ```
+
+## 7. PTExchange API deposits (new)
+
+The bot advertises deposits in the `/start` welcome and dashboard flow. Users open **My API Key** and tap the **Deposit API Documentation** inline button to open the documentation message. The documentation is a button callback, not a `/deposit_docs` slash command. The docs cover GRAM and USDT (TON), minimum amounts, permanent/temporary addresses, optional per-request callbacks, status verification by deposit ID, transaction hash meanings, and settlement.
+
+The Render service also runs `src/cron/depositWorker.js` every minute when `DEPOSIT_CRON_SECRET` is configured. It calls the API's protected `/cron/sweep` and `/cron/callbacks` endpoints. The API remains responsible for deposit state, wallet signing, sweeps, and callbacks; the bot only triggers the jobs. No TonAPI webhook is needed for this new API deposit flow.
+
+Set `DEPOSIT_CRON_SECRET` in Render to the exact same value configured on the API's Vercel project. Keep the Render service awake with the existing `/health` keep-alive if you rely on its in-process scheduler.
