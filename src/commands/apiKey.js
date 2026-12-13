@@ -35,6 +35,9 @@ async function apiKey(ctx) {
     `<b>Send Jetton (by master address):</b>\n` +
     `<code>POST ${config.tonApiUrl}/pay/jetton\n{ "api_key": "${key}", "to_address": "UQ...", "jetton_master_address": "EQ...", "amount": 100, "decimals": 9, "comment": "Payment" }</code>\n\n` +
     `━━━━━━━━━━━━━━━━━━━━\n` +
+    `<b>Accept deposits (NEW)</b>\n` +
+    `Create dedicated GRAM or USDT (TON) deposit addresses using <code>/deposit/create</code>. Minimums: 0.1 GRAM or 1 USDT. Choose permanent or 1-hour temporary addresses.\n` +
+    `Merchants can receive signed callbacks or verify payment independently with <code>/deposit/status</code> using the deposit ID.\n\n` +
     `${em('5278467510604160626', '🟡')} <b>BSC Gateway</b>\n` +
     `URL: <code>${config.bscApiUrl}</code>\n` +
     `Key: <tg-spoiler><code>${key}</code></tg-spoiler>\n` +
@@ -51,6 +54,7 @@ async function apiKey(ctx) {
     inline_keyboard: [
       [{ text: 'Regenerate Key', callback_data: '/regenerate_key' }],
       [{ text: 'Find Token Address', callback_data: '/find_token' }],
+      [{ text: 'Deposit API Documentation', callback_data: 'open_deposit_docs' }],
       [{ text: 'Back', callback_data: '/dashboard' }],
     ],
   };

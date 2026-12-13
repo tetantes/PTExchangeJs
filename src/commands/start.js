@@ -25,7 +25,9 @@ async function start(ctx) {
 
   const text =
     `${em('5427168083074628963', '💎')} <b>Welcome to PTExchange, ${firstName}!</b>\n\n` +
-    `Your TON &amp; Jetton Payment Gateway.\n\n` +
+    `Your TON &amp; Jetton Payment Gateway.\n` +
+    `Now supporting GRAM &amp; USDT deposits with dedicated addresses and API payment verification.\n` +
+    `Open <b>My API Key</b> to access the Deposit API documentation button.\n\n` +
     `━━━━━━━━━━━━━━━━━━━━\n` +
     `${em('5967389567781703494', '💼')} Import or generate a wallet\n` +
     `${em('5330115548900501467', '🔑')} Get your API key\n` +
@@ -41,6 +43,7 @@ async function start(ctx) {
         { text: 'Import Wallet', callback_data: '/import_wallet' },
       ],
       [{ text: 'My Dashboard', callback_data: '/dashboard' }],
+      [{ text: 'My API Key & API Docs', callback_data: '/api_key' }],
     ],
   };
 
