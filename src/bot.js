@@ -7,6 +7,7 @@ const start = require('./commands/start');
 const dashboard = require('./commands/dashboard');
 const admin = require('./commands/admin');
 const apiKey = require('./commands/apiKey');
+const deposit = require('./commands/deposit');
 const settings = require('./commands/settings');
 const findToken = require('./commands/findToken');
 const ton = require('./commands/ton');
@@ -56,6 +57,7 @@ const actionMap = new Map(Object.entries({
   '/set_fee': admin.setFee,
   '/set_fee_wallet': admin.setFeeWallet,
   '/api_key': apiKey.apiKey,
+  'open_deposit_docs': deposit.showDepositDocs,
   '/regenerate_key': apiKey.regenerateKey,
   '/settings': settings.settings,
   // PIN-gated: these no longer call the reveal directly. requirePin() checks

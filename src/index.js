@@ -4,6 +4,7 @@ const bot = require('./bot');
 const store = require('./db/store');
 const tonapi = require('./lib/tonapi');
 const { notifyDeposit } = require('./lib/notify');
+const { startDepositWorker } = require('./cron/depositWorker');
 
 // Same rationale as bot.catch() in bot.js, but for anything OUTSIDE Telegraf's
 // own error handling - the webhook route, the cron job, etc. Log it and keep
@@ -122,10 +123,9 @@ async function main() {
   await bot.telegram.setWebhook(`${config.webhookUrl}${webhookPath}`);
   console.log(`✅ Webhook set to ${config.webhookUrl}${webhookPath}`);
 
-  // Deposit polling cron is disabled - TonAPI's webhook is now the only
-  // deposit-detection path, so the bot makes zero recurring calls to your
-  // Vercel gateway. Re-enable via cron/depositMonitor.js if you ever want a
-  // fallback safety net again.
+  // New PTExchange API deposit worker: no TonAPI webhook is required. The
+  // API owns deposit state and signing; Render only triggers protected jobs.
+  startDepositWorker();
 
   app.listen(config.port, () => {
     console.log(`✅ Server listening on port ${config.port}`);

@@ -17,6 +17,8 @@ module.exports = {
   gatewayKey: required('GATEWAY_KEY'),
   toncenterKey: process.env.TONCENTER_API_KEY || '',
   depositWebhookSecret: process.env.DEPOSIT_WEBHOOK_SECRET || '',
+  // Shared with the API's protected /cron/sweep and /cron/callbacks endpoints.
+  depositCronSecret: process.env.DEPOSIT_CRON_SECRET || '',
   tonapiKey: process.env.TONAPI_KEY || '',
   // Random path segment so the TonAPI webhook URL can't be guessed/spoofed -
   // TonAPI's webhook contract has no shared-secret header, so this is the
