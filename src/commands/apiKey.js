@@ -19,36 +19,35 @@ async function apiKey(ctx) {
   const tonAddr = tonWallet?.address || 'Not set';
   const bnbAddr = bnbWallet?.address || 'Not set';
 
+  const ton = config.tonApiUrl.replace(/\/$/, '');
+  const bsc = config.bscApiUrl.replace(/\/$/, '');
+  const short = (a) => (a.length > 20 ? `${a.slice(0, 8)}...${a.slice(-6)}` : a);
+  const json = (body) => `<pre><code class="language-json">${body}</code></pre>`;
+
   const text =
-    `${em('5330115548900501467', '🔑')} <b>API Documentation</b>\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `${em('5427168083074628963', '💎')} <b>TON Gateway</b>\n` +
-    `TON URL: <code>${config.tonApiUrl}</code>\n` +
-    `BSC URL: <code>${config.bscApiUrl}</code>\n` +
-    `Key: <tg-spoiler><code>${key}</code></tg-spoiler>\n` +
-    `Wallet: <code>${tonAddr.slice(0, 20)}${tonAddr.length > 20 ? '...' : ''}</code> · ${(tonWallet?.version || '').toUpperCase()}\n\n` +
-    `<b>Send TON:</b>\n` +
-    `<code>POST ${config.tonApiUrl}/pay/ton\n{ "api_key": "${key}", "to_address": "UQ...", "amount": 1.0, "comment": "Payment" }</code>\n\n` +
-    `<b>Send Jetton (by symbol):</b>\n` +
-    `<code>POST ${config.tonApiUrl}/pay/jetton\n{ "api_key": "${key}", "to_address": "UQ...", "jetton_symbol": "NOT", "amount": 100, "comment": "Payment" }</code>\n\n` +
-    `<b>Supported Symbols:</b>\n<code>NOT, USDT, USDC, STON, DOGS, HMSTR</code>\n\n` +
-    `<b>Send Jetton (by master address):</b>\n` +
-    `<code>POST ${config.tonApiUrl}/pay/jetton\n{ "api_key": "${key}", "to_address": "UQ...", "jetton_master_address": "EQ...", "amount": 100, "decimals": 9, "comment": "Payment" }</code>\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `<b>Accept deposits (NEW)</b>\n` +
-    `Create dedicated GRAM or USDT (TON) deposit addresses using <code>/deposit/create</code>. Minimums: 0.1 GRAM or 1 USDT. Choose permanent or 1-hour temporary addresses.\n` +
-    `Merchants can receive signed callbacks or verify payment independently with <code>/deposit/status</code> using the deposit ID.\n\n` +
-    `${em('5278467510604160626', '🟡')} <b>BSC Gateway</b>\n` +
-    `URL: <code>${config.bscApiUrl}</code>\n` +
-    `Key: <tg-spoiler><code>${key}</code></tg-spoiler>\n` +
-    `Wallet: <code>${bnbAddr.slice(0, 20)}${bnbAddr.length > 20 ? '...' : ''}</code>\n\n` +
-    `<b>Send BNB:</b>\n` +
-    `<code>POST ${config.bscApiUrl}/pay/bnb\n{ "api_key": "${key}", "to_address": "0x...", "amount": 0.05, "comment": "Payment" }</code>\n\n` +
-    `<b>Send BEP20 Token:</b>\n` +
-    `<code>POST ${config.bscApiUrl}/pay/bep20\n{ "api_key": "${key}", "to_address": "0x...", "token_address": "0x55d3...", "amount": 10.0 }</code>\n\n` +
-    `━━━━━━━━━━━━━━━━━━━━\n` +
-    `${em('5420323339723881652', '⚠️')} <b>Never share your mnemonic or private key.</b>\n` +
-    `<i>Your API key is used to authorize payments.</i>`;
+    `${em('5330115548900501467', '🔑')} <b>PTExchange Withdrawal API</b>\n` +
+    `Send payments on TON and BSC from your PTExchange wallets.\n\n` +
+    `<b>Your API key</b> (tap to reveal)\n` +
+    `<tg-spoiler><code>${key}</code></tg-spoiler>\n\n` +
+    `${em('5427168083074628963', '💎')} <b>TON</b> · Wallet: <code>${short(tonAddr)}</code>\n\n` +
+    `<b>1. Send GRAM</b>\n` +
+    `<code>POST ${ton}/pay/ton</code>\n` +
+    json(`{\n  "api_key": "YOUR_API_KEY",\n  "to_address": "UQ...",\n  "amount": 1,\n  "comment": "Payment"\n}`) +
+    `<b>2. Send a jetton by symbol</b>\n` +
+    `<code>POST ${ton}/pay/jetton</code>\n` +
+    json(`{\n  "api_key": "YOUR_API_KEY",\n  "to_address": "UQ...",\n  "jetton_symbol": "USDT",\n  "amount": 10,\n  "comment": "Payment"\n}`) +
+    `Symbols: <code>USDT</code>, <code>USDC</code>, <code>NOT</code>, <code>STON</code>, <code>DOGS</code>, <code>HMSTR</code>\n\n` +
+    `<b>3. Send any jetton by master address</b>\n` +
+    `<code>POST ${ton}/pay/jetton</code>\n` +
+    json(`{\n  "api_key": "YOUR_API_KEY",\n  "to_address": "UQ...",\n  "jetton_master_address": "EQ...",\n  "amount": 100,\n  "decimals": 9,\n  "comment": "Payment"\n}`) +
+    `${em('5278467510604160626', '🟡')} <b>BSC (BEP20)</b> · Wallet: <code>${short(bnbAddr)}</code>\n\n` +
+    `<b>4. Send BNB</b>\n` +
+    `<code>POST ${bsc}/pay/bnb</code>\n` +
+    json(`{\n  "api_key": "YOUR_API_KEY",\n  "to_address": "0x...",\n  "amount": 0.05,\n  "comment": "Payment"\n}`) +
+    `<b>5. Send a BEP20 token</b>\n` +
+    `<code>POST ${bsc}/pay/bep20</code>\n` +
+    json(`{\n  "api_key": "YOUR_API_KEY",\n  "to_address": "0x...",\n  "token_address": "0x55d398326f99059fF775485246999027B3197955",\n  "amount": 10\n}`) +
+    `${em('5420323339723881652', '⚠️')} <i>Keep your API key on your server. Anyone who has it can send your funds.</i>`;
 
   const keyboard = {
     inline_keyboard: [
@@ -93,7 +92,7 @@ async function getApiKey(ctx) {
       `${em('5231200819986047254', '🔑')} <b>Your API Key</b>\n\n<code>${existing}</code>\n\n` +
       `━━━━━━━━━━━━━━━━━━━━\n<i>Keep this key safe. Never share it publicly.</i>\n\n` +
       `Use this cURL to test:\n<code>curl -X POST ${config.tonApiUrl}/pay/ton \\\n` +
-      `  -H "x-gateway-key: ${config.gatewayKey}" \\\n  -H "Content-Type: application/json" \\\n` +
+      `  -H "Content-Type: application/json" \\\n` +
       `  -d '{"api_key": "${existing}", "to_address": "UQDB4JTGb-HqbgD8BjK8k3CtcuzcyCiW0w-A-j98ZGKkP5YL", "amount": 0.01, "comment": "Test payment"}'</code>`,
       { parse_mode: 'HTML' }
     );

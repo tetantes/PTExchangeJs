@@ -25,14 +25,14 @@ async function showDepositDocs(ctx) {
     `Credit your customer only when <code>status</code> is <code>completed</code>. A detected deposit is not yet a completed payment.\n\n` +
     `<b>3. List your deposits</b>\n` +
     `<code>POST ${base}/deposit/list</code>\n` +
-    `<pre>{ "api_key": "YOUR_API_KEY", "limit": 25 }</pre>` +
-    `<b>Transaction hashes</b>\n` +
-    `<code>transaction_hash</code> and <code>deposit_transaction_hash</code> identify the customer's incoming deposit transaction. Gas funding and outgoing sweep transactions are returned separately as <code>sweep_owner_transaction_hash</code> and <code>sweep_merchant_transaction_hash</code>.\n\n` +
+    `<pre><code class="language-json">{ "api_key": "YOUR_API_KEY", "limit": 25 }</code></pre>` +
     `<b>Settlement</b>\n` +
-    `PTExchange deducts a 2% deposit fee for the owner and sends the remaining 98% to the TON wallet registered to your API key. Network gas is paid separately by the PTExchange gas wallet.\n\n` +
-    `<b>Authentication</b>\n` +
-    `Send <code>x-gateway-key</code> in the request header and include your <code>api_key</code> in the JSON body. Keep both credentials on your server; never expose them in browser code.\n\n` +
-    `<i>Deposit detection uses free polling and is not instant. Temporary addresses expire after one hour, but late deposits remain recoverable and are flagged. Mainnet availability depends on the deposit service being deployed and configured.</i>`;
+    `Funds go to the TON wallet registered to your account, minus a 2% fee. For GRAM, the network fee is also taken from the deposit.\n\n` +
+    `<b>Good to know</b>\n` +
+    `• Send one payment to each address. Create a new address for every order.\n` +
+    `• Check that <code>amount_received</code> covers <code>expected_amount</code> before delivering.\n` +
+    `• Temporary addresses expire after one hour.\n` +
+    `• Keep your API key on your server, never in browser code.`;
 
   const keyboard = {
     inline_keyboard: [
