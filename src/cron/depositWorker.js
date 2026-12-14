@@ -50,13 +50,13 @@ function startDepositWorker() {
   }
   if (scheduledTask) return scheduledTask;
 
-  // Start immediately, then every 5 seconds. The local lock prevents overlap
+  // Start immediately, then every 10 seconds. The local lock prevents overlap
   // within this Render process; the API must still enforce its DB-level lock.
   runDepositJobs().catch((err) => console.error('[deposit-worker] initial run failed:', err.message));
-  scheduledTask = cron.schedule('*/5 * * * * *', () => {
+  scheduledTask = cron.schedule('*/10 * * * * *', () => {
     runDepositJobs().catch((err) => console.error('[deposit-worker] scheduled run failed:', err.message));
   });
-  console.log('[deposit-worker] enabled; sweep and callback retry run every 5 seconds');
+  console.log('[deposit-worker] enabled; sweep and callback retry run every 10 seconds');
   return scheduledTask;
 }
 
