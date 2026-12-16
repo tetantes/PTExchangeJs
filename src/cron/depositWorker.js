@@ -57,6 +57,8 @@ function startDepositWorker() {
     runDepositJobs().catch((err) => console.error('[deposit-worker] scheduled run failed:', err.message));
   });
   console.log('[deposit-worker] enabled; sweep and callback retry run every 10 seconds');
+  // Idle runs are silent, so print a heartbeat every 5 minutes to show the worker is alive.
+  setInterval(() => console.log('[deposit-worker] alive', new Date().toISOString()), 5 * 60 * 1000);
   return scheduledTask;
 }
 
