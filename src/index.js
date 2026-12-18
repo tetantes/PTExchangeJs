@@ -120,6 +120,7 @@ app.use((err, req, res, next) => {
 });
 
 async function main() {
+  await require('./db/store').ensureAdminSchema().catch((err) => console.error('[admin] schema check failed:', err.message));
   await bot.telegram.setWebhook(`${config.webhookUrl}${webhookPath}`);
   console.log(`✅ Webhook set to ${config.webhookUrl}${webhookPath}`);
 

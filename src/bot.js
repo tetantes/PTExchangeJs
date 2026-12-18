@@ -46,6 +46,7 @@ bot.command('test', test.test);
 bot.command('send', send.sendMenu);
 bot.command('receive', receive.receiveMenu);
 bot.command('broadcast', broadcast.broadcastStart);
+bot.hears(/^\/user_(\d+)(?:@\w+)?$/, admin.userCommand);
 
 // ── Callback query actions (button taps) ──
 const actionMap = new Map(Object.entries({
@@ -54,8 +55,12 @@ const actionMap = new Map(Object.entries({
   '/admin': admin.admin,
   '/users': admin.users,
   '/toggle_maintenance': admin.toggleMaintenance,
-  '/set_fee': admin.setFee,
+  '/admin_fees': admin.feesPage,
+  '/set_fee_withdrawal': admin.setFeeWithdrawal,
+  '/set_fee_deposit': admin.setFeeDeposit,
   '/set_fee_wallet': admin.setFeeWallet,
+  '/admin_find': admin.findUserAsk,
+  '/admin_banned': admin.bannedList,
   '/api_key': apiKey.apiKey,
   'open_deposit_docs': deposit.showDepositDocs,
   '/regenerate_key': apiKey.regenerateKey,
@@ -104,6 +109,7 @@ const actionMap = new Map(Object.entries({
 }));
 
 const usersPageRe = /^\/users_page( \d+)?$/;
+const userActionRe = /^\/au_[a-z_]+ \d+$/;
 
 bot.on('callback_query', (ctx, next) => {
   const data = ctx.callbackQuery?.data;
@@ -113,6 +119,7 @@ bot.on('callback_query', (ctx, next) => {
   if (handler) return handler(ctx);
 
   if (usersPageRe.test(data)) return admin.usersPage(ctx);
+  if (userActionRe.test(data)) return admin.userAction(ctx);
 
   return next();
 });
@@ -131,8 +138,11 @@ bot.on('message', async (ctx, next) => {
 
 // ── Plain-text "next command" flow (replaces Bot.handleNextCommand) ──
 const nextCommandHandlers = {
-  save_fee: admin.saveFee,
+  save_fee_withdrawal: admin.saveFeeWithdrawal,
+  save_fee_deposit: admin.saveFeeDeposit,
   save_fee_wallet: admin.saveFeeWallet,
+  admin_find_user: admin.findUserSave,
+  admin_message_user: admin.messageUserSave,
   find_token_search: findToken.findTokenSearch,
   import_wallet_save: importWallet.importWalletSave,
   import_bnb_wallet_preview: importWallet.importBnbWalletPreview,

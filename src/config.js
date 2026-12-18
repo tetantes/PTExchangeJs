@@ -15,6 +15,8 @@ module.exports = {
   tonApiUrl: process.env.TON_API_URL || 'https://ptexchange-api.vercel.app',
   bscApiUrl: process.env.BSC_API_URL || 'https://pt-kappa-ten.vercel.app',
   gatewayKey: required('GATEWAY_KEY'),
+  // Shared with the API's /admin/* endpoints (fee settings, user bans). Use a long random value.
+  adminApiSecret: process.env.ADMIN_API_SECRET || '',
   toncenterKey: process.env.TONCENTER_API_KEY || '',
   depositWebhookSecret: process.env.DEPOSIT_WEBHOOK_SECRET || '',
   // Shared with the API's protected /cron/sweep and /cron/callbacks endpoints.
