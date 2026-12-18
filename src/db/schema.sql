@@ -25,6 +25,11 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS notify_withdrawals BOOLEAN NOT NULL D
 ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_salt TEXT;
 
+-- Admin panel: suspended accounts.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banned BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_reason TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ;
+
 -- One row per (user, chain). chain = 'ton' | 'bsc'
 CREATE TABLE IF NOT EXISTS wallets (
   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

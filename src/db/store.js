@@ -106,6 +106,7 @@ async function getUsersPageWithCount(offset, limit) {
   const { rows } = await pool.query(
     `SELECT u.id, u.username, u.first_name,
             EXISTS(SELECT 1 FROM wallets w WHERE w.user_id = u.id AND w.chain = 'ton') AS has_wallet,
+            u.banned,
             COUNT(*) OVER()::int AS total_count
      FROM users u
      ORDER BY u.created_at ASC
@@ -319,7 +320,77 @@ async function markIfFirstTime(dedupKey, ttlSeconds) {
   return true;
 }
 
+// ── Admin panel ────────────────────────────────────────
+
+// Safe to run on every start; makes sure the ban columns exist.
+async function ensureAdminSchema() {
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS banned BOOLEAN NOT NULL DEFAULT FALSE`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ban_reason TEXT`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS banned_at TIMESTAMPTZ`);
+}
+
+async function getAdminStats() {
+  const { rows } = await pool.query(
+    `SELECT COUNT(*)::int AS total,
+            COUNT(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS today,
+            COUNT(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS week,
+            COUNT(*) FILTER (WHERE api_key IS NOT NULL)::int AS with_api_key,
+            COUNT(*) FILTER (WHERE banned)::int AS banned,
+            (SELECT COUNT(*)::int FROM wallets WHERE chain = 'ton') AS ton_wallets
+     FROM users`
+  );
+  return rows[0];
+}
+
+// Looks a user up by Telegram id or @username, with wallet addresses.
+async function findUserCard(query) {
+  const q = String(query || '').trim().replace(/^@/, '');
+  if (!q) return null;
+  const byId = /^\d+$/.test(q);
+  const { rows } = await pool.query(
+    `SELECT u.id, u.username, u.first_name, u.created_at, u.total_tx, u.banned, u.ban_reason, u.banned_at,
+            (u.api_key IS NOT NULL) AS has_api_key, (u.pin_hash IS NOT NULL) AS has_pin,
+            (SELECT address FROM wallets WHERE user_id = u.id AND chain = 'ton') AS ton_address,
+            (SELECT address FROM wallets WHERE user_id = u.id AND chain = 'bsc') AS bsc_address
+     FROM users u
+     WHERE ${byId ? 'u.id = $1::bigint' : 'LOWER(u.username) = LOWER($1)'}
+     LIMIT 1`,
+    [q]
+  );
+  return rows[0] || null;
+}
+
+async function setBanned(userId, banned, reason = null) {
+  await pool.query(
+    `UPDATE users SET banned = $2, ban_reason = $3, banned_at = CASE WHEN $2 THEN now() ELSE NULL END WHERE id = $1`,
+    [userId, banned, banned ? reason : null]
+  );
+}
+
+async function clearPin(userId) {
+  await pool.query('UPDATE users SET pin_hash = NULL, pin_salt = NULL WHERE id = $1', [userId]);
+}
+
+async function isBanned(userId) {
+  const { rows } = await pool.query('SELECT banned FROM users WHERE id = $1', [userId]);
+  return !!rows[0]?.banned;
+}
+
+async function getBannedUsers(limit = 30) {
+  const { rows } = await pool.query(
+    'SELECT id, username, first_name, banned_at FROM users WHERE banned ORDER BY banned_at DESC NULLS LAST LIMIT $1', [limit]
+  );
+  return rows;
+}
+
 module.exports = {
+  ensureAdminSchema,
+  getAdminStats,
+  findUserCard,
+  setBanned,
+  clearPin,
+  isBanned,
+  getBannedUsers,
   upsertUser,
   getUser,
   getApiKey,
