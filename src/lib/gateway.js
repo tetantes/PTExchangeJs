@@ -31,7 +31,19 @@ async function safePost(client, path, json) {
   }
 }
 
+// Admin calls to the API (fees, bans). Authenticated with ADMIN_API_SECRET.
+async function adminCall(action, json = {}) {
+  if (!config.adminApiSecret) return { success: false, message: 'ADMIN_API_SECRET is not set on the bot' };
+  try {
+    const { data } = await ton.post(`/admin/${action}`, json, { headers: { 'x-admin-secret': config.adminApiSecret }, timeout: 8000 });
+    return data;
+  } catch (err) {
+    return { success: false, message: err.response?.data?.message || err.message };
+  }
+}
+
 module.exports = {
+  adminCall,
   // ── Registration / API keys ──
   register: (userId, username) => safePost(ton, '/register', { user_id: String(userId), username: username || '' }),
 
