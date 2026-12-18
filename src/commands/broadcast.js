@@ -2,6 +2,7 @@ const { em } = require('../lib/emoji');
 const store = require('../db/store');
 const { isAdmin } = require('./admin');
 const { showMenu, editOrIgnore } = require('../lib/ui');
+const { typedHtml } = require('../lib/htmlFix');
 
 async function broadcastStart(ctx) {
   const u = ctx.from.id;
@@ -11,7 +12,8 @@ async function broadcastStart(ctx) {
     ctx,
     `${em('5443127283898405358', '📢')} <b>Broadcast</b>\n\n` +
       `Send the message you want to broadcast now.\n\n` +
-      `Supports HTML formatting, photos, videos, documents - anything you can send in Telegram. It'll be copied to every user exactly as you send it, with no "forwarded from" tag.`,
+      `Photos, videos, documents - anything you can send in Telegram. It'll be copied to every user with no "forwarded from" tag.\n\n` +
+      `Formatting: use Telegram's own bold/italic, or type tags such as <code>&lt;b&gt;bold&lt;/b&gt;</code>, <code>&lt;i&gt;italic&lt;/i&gt;</code>, <code>&lt;a href="https://..."&gt;link&lt;/a&gt;</code>.`,
     { inline_keyboard: [[{ text: 'Cancel', callback_data: '/admin' }]] }
   );
   await store.setSession(u, 'awaiting_broadcast', true, 600);
@@ -20,13 +22,33 @@ async function broadcastStart(ctx) {
 // Called from bot.js's general message middleware (not the text-only
 // next-command flow, since a broadcast can be a photo/video/poll/etc, not
 // just text).
+// Sends the broadcast to one chat. Plain messages are copied exactly; messages
+// with typed HTML tags are re-sent with HTML formatting applied.
+async function sendCopy(telegram, chatId, pending) {
+  if (!pending.html) return telegram.copyMessage(chatId, pending.fromChatId, pending.messageId);
+  if (pending.isText) return telegram.sendMessage(chatId, pending.html, { parse_mode: 'HTML' });
+  return telegram.copyMessage(chatId, pending.fromChatId, pending.messageId, { caption: pending.html, parse_mode: 'HTML' });
+}
+
 async function captureBroadcastMessage(ctx) {
   const u = ctx.from.id;
   await store.clearSession(u, 'awaiting_broadcast');
 
   const fromChatId = ctx.chat.id;
   const messageId = ctx.message.message_id;
-  await store.setSession(u, 'pending_broadcast', { fromChatId, messageId }, 600);
+  const html = typedHtml(ctx.message);
+  const isText = ctx.message.text !== undefined;
+  await store.setSession(u, 'pending_broadcast', { fromChatId, messageId, html, isText }, 600);
+
+  // Typed HTML tags: show the admin the formatted result, not the raw text.
+  if (html) {
+    try {
+      await sendCopy(ctx.telegram, ctx.chat.id, { fromChatId, messageId, html, isText });
+    } catch (err) {
+      await store.clearSession(u, 'pending_broadcast');
+      return ctx.reply(`${em('5420323339723881652', '⚠️')} Telegram rejected that formatting (${err.description || err.message}). Check the tags and send it again.`, { parse_mode: 'HTML' });
+    }
+  }
 
   const totalUsers = await store.countUsers();
 
@@ -35,7 +57,7 @@ async function captureBroadcastMessage(ctx) {
       `This will be sent to <b>${totalUsers}</b> users. Preview above ⬆️\n\nConfirm?`,
     {
       parse_mode: 'HTML',
-      reply_to_message_id: messageId,
+      ...(html ? {} : { reply_to_message_id: messageId }),
       reply_markup: {
         inline_keyboard: [
           [{ text: `✅ Send to ${totalUsers} users`, callback_data: '/broadcast_confirm' }],
@@ -68,7 +90,7 @@ async function broadcastConfirm(ctx) {
 
   for (const userId of userIds) {
     try {
-      await ctx.telegram.copyMessage(userId, pending.fromChatId, pending.messageId);
+      await sendCopy(ctx.telegram, userId, pending);
       sent++;
     } catch (err) {
       failed++;
