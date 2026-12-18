@@ -1,9 +1,20 @@
 const axios = require('axios');
-const cron = require('node-cron');
 const config = require('../config');
 
-let scheduledTask = null;
+let started = false;
 let running = false;
+
+// Light on the database when idle, quick when a deposit is moving,
+// and backs off when the API or database is struggling.
+const IDLE_MS = Math.max(10, Number(process.env.DEPOSIT_IDLE_SECONDS) || 30) * 1000;
+const BUSY_MS = 4000;
+const BUSY_WINDOW_MS = 2 * 60 * 1000;
+const CALLBACK_EVERY_MS = 60 * 1000;
+const MAX_BACKOFF_MS = 5 * 60 * 1000;
+
+let busyUntil = 0;
+let lastCallbacks = 0;
+let failures = 0;
 
 async function runDepositJobs() {
   if (running) return { skipped: true, reason: 'previous deposit worker run is still active' };
@@ -11,36 +22,45 @@ async function runDepositJobs() {
 
   running = true;
   const base = config.tonApiUrl.replace(/\/$/, '');
-  const client = axios.create({
-    timeout: 25000,
-    headers: { 'x-cron-secret': config.depositCronSecret },
-  });
+  const client = axios.create({ timeout: 25000, headers: { 'x-cron-secret': config.depositCronSecret } });
+  let ok = true;
 
   try {
-    // Separate bounded API jobs keep slow merchant callbacks from blocking
-    // the on-chain deposit detection/sweep pass.
-    const [sweep, callbacks] = await Promise.allSettled([
-      client.post(`${base}/cron/sweep`, {}),
-      client.post(`${base}/cron/callbacks`, {}),
-    ]);
-
-    if (sweep.status === 'fulfilled') {
-      // Only log runs that did something, to keep logs readable.
-      if (sweep.value.data?.processed) console.log('[deposit-worker] sweep:', JSON.stringify(sweep.value.data));
-    } else {
-      console.error('[deposit-worker] sweep failed:', sweep.reason?.response?.data || sweep.reason?.message);
+    try {
+      const { data } = await client.post(`${base}/cron/sweep`, {});
+      if (data?.processed) {
+        console.log('[deposit-worker] sweep:', JSON.stringify(data));
+        busyUntil = Date.now() + BUSY_WINDOW_MS;
+      }
+    } catch (e) {
+      ok = false;
+      console.error('[deposit-worker] sweep failed:', e.response?.data || e.message);
     }
 
-    if (callbacks.status === 'fulfilled') {
-      if (callbacks.value.data?.checked) console.log('[deposit-worker] callbacks:', JSON.stringify(callbacks.value.data));
-    } else {
-      console.error('[deposit-worker] callbacks failed:', callbacks.reason?.response?.data || callbacks.reason?.message);
+    // Merchant callbacks: right after activity, otherwise once a minute.
+    if (ok && (Date.now() < busyUntil || Date.now() - lastCallbacks >= CALLBACK_EVERY_MS)) {
+      lastCallbacks = Date.now();
+      try {
+        const { data } = await client.post(`${base}/cron/callbacks`, {});
+        if (data?.checked) console.log('[deposit-worker] callbacks:', JSON.stringify(data));
+      } catch (e) {
+        ok = false;
+        console.error('[deposit-worker] callbacks failed:', e.response?.data || e.message);
+      }
     }
-
-    return { sweep: sweep.status, callbacks: callbacks.status };
   } finally {
     running = false;
   }
+  return { ok };
+}
+
+function nextDelay(ok) {
+  if (!ok) {
+    failures += 1;
+    return Math.min(MAX_BACKOFF_MS, 30000 * 2 ** (failures - 1));
+  }
+  failures = 0;
+  return Date.now() < busyUntil ? BUSY_MS : IDLE_MS;
 }
 
 function startDepositWorker() {
@@ -48,18 +68,25 @@ function startDepositWorker() {
     console.warn('[deposit-worker] disabled: set DEPOSIT_CRON_SECRET in Render to enable API deposit processing');
     return null;
   }
-  if (scheduledTask) return scheduledTask;
+  if (started) return true;
+  started = true;
 
-  // Start immediately, then every 10 seconds. The local lock prevents overlap
-  // within this Render process; the API must still enforce its DB-level lock.
-  runDepositJobs().catch((err) => console.error('[deposit-worker] initial run failed:', err.message));
-  scheduledTask = cron.schedule('*/10 * * * * *', () => {
-    runDepositJobs().catch((err) => console.error('[deposit-worker] scheduled run failed:', err.message));
-  });
-  console.log('[deposit-worker] enabled; sweep and callback retry run every 10 seconds');
-  // Idle runs are silent, so print a heartbeat every 5 minutes to show the worker is alive.
+  const loop = async () => {
+    let ok = true;
+    try {
+      const result = await runDepositJobs();
+      ok = result?.ok !== false;
+    } catch (err) {
+      ok = false;
+      console.error('[deposit-worker] run failed:', err.message);
+    }
+    setTimeout(loop, nextDelay(ok));
+  };
+  loop();
+
+  console.log(`[deposit-worker] enabled; checks every ${IDLE_MS / 1000}s when idle, every ${BUSY_MS / 1000}s while a deposit is moving`);
   setInterval(() => console.log('[deposit-worker] alive', new Date().toISOString()), 5 * 60 * 1000);
-  return scheduledTask;
+  return true;
 }
 
 module.exports = { startDepositWorker, runDepositJobs };
