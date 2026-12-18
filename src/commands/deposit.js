@@ -27,7 +27,7 @@ async function showDepositDocs(ctx) {
     `<code>POST ${base}/deposit/list</code>\n` +
     `<pre><code class="language-json">{ "api_key": "YOUR_API_KEY", "limit": 25 }</code></pre>` +
     `<b>Settlement</b>\n` +
-    `Funds go to the TON wallet registered to your account, minus a 2% fee. For GRAM, the network fee is also taken from the deposit.\n\n` +
+    `Funds go to the TON wallet registered to your account, minus the platform fee. For GRAM, the network fee is also taken from the deposit.\n\n` +
     `<b>Good to know</b>\n` +
     `• Send one payment to each address. Create a new address for every order.\n` +
     `• Check that <code>amount_received</code> covers <code>expected_amount</code> before delivering.\n` +
